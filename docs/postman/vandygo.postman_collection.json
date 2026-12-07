@@ -1,0 +1,234 @@
+{
+  "info": {
+    "name": "VandyGo API v1",
+    "description": "Example requests for the VandyGo API (planning stage; endpoints per docs/06-api-specification.md). Session cookies are set by the OTP/login requests. Set X-VG-Client on mutating requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/v1" },
+    { "key": "adminBaseUrl", "value": "http://localhost:4001/v1" },
+    { "key": "customerPhone", "value": "+919800000001" },
+    { "key": "ownerPhone", "value": "+919800000002" },
+    { "key": "otp", "value": "123456" },
+    { "key": "pickupAt", "value": "2027-01-15T10:00:00+05:30" },
+    { "key": "returnAt", "value": "2027-01-17T10:00:00+05:30" },
+    { "key": "businessId", "value": "" },
+    { "key": "offerId", "value": "" },
+    { "key": "quoteId", "value": "" },
+    { "key": "bookingId", "value": "" },
+    { "key": "vehicleId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Request OTP (customer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "customer" }],
+            "url": "{{baseUrl}}/auth/otp/request",
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"{{customerPhone}}\",\n  \"audience\": \"customer\",\n  \"purpose\": \"login\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('202 Accepted', () => pm.response.to.have.status(202));"] } }]
+        },
+        {
+          "name": "Verify OTP (customer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "customer" }],
+            "url": "{{baseUrl}}/auth/otp/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"{{customerPhone}}\",\n  \"code\": \"{{otp}}\",\n  \"audience\": \"customer\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 + cookie', () => { pm.response.to.have.status(200); pm.expect(pm.cookies.has('vg_c')).to.be.true; });"] } }]
+        },
+        {
+          "name": "Verify OTP (owner)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "owner" }],
+            "url": "{{baseUrl}}/auth/otp/verify",
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"{{ownerPhone}}\",\n  \"code\": \"{{otp}}\",\n  \"audience\": \"owner\"\n}" }
+          }
+        },
+        { "name": "Current session", "request": { "method": "GET", "url": "{{baseUrl}}/auth/session" } }
+      ]
+    },
+    {
+      "name": "Public",
+      "item": [
+        { "name": "Cities", "request": { "method": "GET", "url": "{{baseUrl}}/public/cities" } },
+        {
+          "name": "Search scooters in Pondicherry",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/public/search?city=pondicherry&pickupAt={{pickupAt}}&returnAt={{returnAt}}&category=scooter&sort=recommended&limit=20",
+              "host": ["{{baseUrl}}"], "path": ["public", "search"],
+              "query": [
+                { "key": "city", "value": "pondicherry" },
+                { "key": "pickupAt", "value": "{{pickupAt}}" },
+                { "key": "returnAt", "value": "{{returnAt}}" },
+                { "key": "category", "value": "scooter" },
+                { "key": "sort", "value": "recommended" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200', () => pm.response.to.have.status(200));",
+            "const d = pm.response.json().data;",
+            "if (d && d.length) pm.collectionVariables.set('offerId', d[0].offerId);"
+          ] } }]
+        },
+        {
+          "name": "Create quote",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/public/quotes",
+            "body": { "mode": "raw", "raw": "{\n  \"offerId\": \"{{offerId}}\",\n  \"pickupAt\": \"{{pickupAt}}\",\n  \"returnAt\": \"{{returnAt}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('quoteId', pm.response.json().quoteId);"
+          ] } }]
+        },
+        { "name": "Shop profile", "request": { "method": "GET", "url": "{{baseUrl}}/public/businesses/sea-breeze-rentals" } }
+      ]
+    },
+    {
+      "name": "Customer",
+      "item": [
+        {
+          "name": "Create booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-VG-Client", "value": "customer" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "url": "{{baseUrl}}/me/bookings",
+            "body": { "mode": "raw", "raw": "{\n  \"quoteId\": \"{{quoteId}}\",\n  \"acceptTerms\": true,\n  \"customerNote\": \"Arriving by bus around 9:45\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 or 409', () => pm.expect([201, 409]).to.include(pm.response.code));",
+            "if (pm.response.code === 201) pm.collectionVariables.set('bookingId', pm.response.json().id);"
+          ] } }]
+        },
+        { "name": "My bookings (upcoming)", "request": { "method": "GET", "url": "{{baseUrl}}/me/bookings?group=upcoming" } },
+        { "name": "Booking detail", "request": { "method": "GET", "url": "{{baseUrl}}/me/bookings/{{bookingId}}" } },
+        { "name": "Cancellation preview", "request": { "method": "GET", "url": "{{baseUrl}}/me/bookings/{{bookingId}}/cancellation-preview" } },
+        {
+          "name": "Cancel booking",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "customer" }, { "key": "Idempotency-Key", "value": "{{$guid}}" }],
+            "url": "{{baseUrl}}/me/bookings/{{bookingId}}/cancel",
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Change of plans\"\n}" }
+          }
+        },
+        {
+          "name": "Write review (completed bookings only)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "customer" }],
+            "url": "{{baseUrl}}/me/bookings/{{bookingId}}/review",
+            "body": { "mode": "raw", "raw": "{\n  \"rating\": 5,\n  \"vehicleRating\": 5,\n  \"serviceRating\": 4,\n  \"body\": \"Clean scooter, deposit returned on the spot.\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Owner",
+      "item": [
+        {
+          "name": "Create business",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "owner" }],
+            "url": "{{baseUrl}}/owner/businesses",
+            "body": { "mode": "raw", "raw": "{\n  \"displayName\": \"Sea Breeze Rentals\",\n  \"businessType\": \"proprietorship\",\n  \"contactPhone\": \"{{ownerPhone}}\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('businessId', pm.response.json().id);"] } }]
+        },
+        { "name": "Booking requests", "request": { "method": "GET", "url": "{{baseUrl}}/owner/businesses/{{businessId}}/bookings?status=pending_owner" } },
+        {
+          "name": "Accept booking",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-VG-Client", "value": "owner" }, { "key": "Idempotency-Key", "value": "{{$guid}}" }],
+            "url": "{{baseUrl}}/owner/businesses/{{businessId}}/bookings/{{bookingId}}/accept"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 or 409 (expired/invalid)', () => pm.expect([200, 409]).to.include(pm.response.code));"] } }]
+        },
+        {
+          "name": "Reject booking",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "owner" }],
+            "url": "{{baseUrl}}/owner/businesses/{{businessId}}/bookings/{{bookingId}}/reject",
+            "body": { "mode": "raw", "raw": "{\n  \"reasonCode\": \"vehicle_unavailable\"\n}" }
+          }
+        },
+        {
+          "name": "Block vehicle for maintenance",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "owner" }],
+            "url": "{{baseUrl}}/owner/businesses/{{businessId}}/vehicles/{{vehicleId}}/blocks",
+            "body": { "mode": "raw", "raw": "{\n  \"kind\": \"maintenance\",\n  \"from\": \"2027-01-20T09:00:00+05:30\",\n  \"to\": \"2027-01-20T18:00:00+05:30\",\n  \"note\": \"General service\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('201 or 409 BLOCK_CONFLICTS_WITH_BOOKINGS', () => pm.expect([201, 409]).to.include(pm.response.code));"] } }]
+        },
+        {
+          "name": "Record return + settlement",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "owner" }, { "key": "Idempotency-Key", "value": "{{$guid}}" }],
+            "url": "{{baseUrl}}/owner/businesses/{{businessId}}/bookings/{{bookingId}}/return",
+            "body": { "mode": "raw", "raw": "{\n  \"odometerKm\": 12890,\n  \"fuelLevelPct\": 40,\n  \"photoKeys\": [],\n  \"extraCharges\": [{ \"kind\": \"fuel\", \"description\": \"Fuel shortfall\", \"amountPaise\": 15000 }],\n  \"payments\": [{ \"purpose\": \"additional_charges\", \"method\": \"upi_direct\", \"amountPaise\": 15000, \"reference\": \"UPI-TEST\" }],\n  \"depositRefund\": { \"method\": \"cash\", \"amountPaise\": 100000 },\n  \"actualReturnAt\": \"2027-01-17T10:20:00+05:30\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        { "name": "Verification queue", "request": { "method": "GET", "url": "{{adminBaseUrl}}/admin/businesses?status=submitted" } },
+        {
+          "name": "Approve business",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-VG-Client", "value": "admin" }],
+            "url": "{{adminBaseUrl}}/admin/businesses/{{businessId}}/review",
+            "body": { "mode": "raw", "raw": "{\n  \"decision\": \"approved\",\n  \"checklist\": [{ \"item\": \"owner_identity\", \"passed\": true }, { \"item\": \"rental_permit\", \"passed\": true }],\n  \"reason\": \"All documents verified; phone call done\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Concurrency (manual check — authoritative test is T-CONC in CI)",
+      "description": "Run this folder with `newman run ... --folder Concurrency --iteration-count 20` from several shells at once, each logged in as a different customer, against a single-unit offer. Exactly one 201 per overlapping period is expected; everything else must be 409 VEHICLE_UNAVAILABLE.",
+      "item": [
+        {
+          "name": "Race: create booking on single-unit offer",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-VG-Client", "value": "customer" },
+              { "key": "Idempotency-Key", "value": "{{$guid}}" }
+            ],
+            "url": "{{baseUrl}}/me/bookings",
+            "body": { "mode": "raw", "raw": "{\n  \"quoteId\": \"{{quoteId}}\",\n  \"acceptTerms\": true\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Only 201 or 409 — never 500', () => pm.expect([201, 409]).to.include(pm.response.code));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}

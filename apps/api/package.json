@@ -1,0 +1,30 @@
+{
+  "name": "@vandygo/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsup",
+    "start": "node dist/server.js",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "@hono/vercel": "1.0.1",
+    "@sentry/node": "11.23.0",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.23",
+    "pino": "10.4.0",
+    "postgres": "4.2.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@vandygo/config": "workspace:*",
+    "@vandygo/contracts": "workspace:*",
+    "@vandygo/core": "workspace:*",
+    "@vandygo/database": "workspace:*",
+    "@vandygo/notifications": "workspace:*",
+    "tsup": "9.0.0"
+  }
+}

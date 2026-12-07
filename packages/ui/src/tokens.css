@@ -1,0 +1,62 @@
+/*
+ * VandyGo design tokens (docs/14 §1). Components use semantic tokens only.
+ * Import after `@import "tailwindcss";` in each app's globals.css.
+ */
+:root {
+  --brand: #0e7c86;
+  --brand-foreground: #ffffff;
+  --accent: #f2a93b;
+  --background: #fbfaf7;
+  --surface: #ffffff;
+  --muted: #f1efea;
+  --foreground: #14201f;
+  --muted-foreground: #5b6b6a;
+  --border: #e3e0d8;
+  --success: #1e8e4e;
+  --warning: #b76e00;
+  --danger: #c2362b;
+  --info: #2f6fd6;
+  --radius-input: 6px;
+  --radius-card: 10px;
+  --radius-sheet: 16px;
+}
+
+.dark {
+  --brand: #3fb8c2;
+  --brand-foreground: #04262a;
+  --accent: #f5b95c;
+  --background: #0f1416;
+  --surface: #161d20;
+  --muted: #1e272b;
+  --foreground: #e6eeee;
+  --muted-foreground: #9aaeae;
+  --border: #2a3539;
+  --success: #4cc47e;
+  --warning: #e6a23c;
+  --danger: #f0675c;
+  --info: #6fa0f0;
+}
+
+@theme inline {
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-accent: var(--accent);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --radius-input: var(--radius-input);
+  --radius-card: var(--radius-card);
+  --radius-sheet: var(--radius-sheet);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}

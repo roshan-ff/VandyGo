@@ -1,0 +1,16 @@
+# Optional local database for people with Docker (CI uses the same image).
+# Without Docker, point DATABASE_URL_* / TEST_DATABASE_URL at a Supabase dev project.
+# Keep the image's Postgres major version equal to your Supabase project's version.
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: vandygo
+    ports:
+      - '5432:5432'
+    volumes:
+      - vandygo-db:/var/lib/postgresql/data
+      - ./packages/database/docker-init.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+volumes:
+  vandygo-db:

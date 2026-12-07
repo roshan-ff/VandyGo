@@ -1,0 +1,4 @@
+{
+  "extends": "@vandygo/config/tsconfig/base.json",
+  "include": ["src"]
+}
